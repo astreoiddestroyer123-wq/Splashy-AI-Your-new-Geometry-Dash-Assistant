@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --color-gd-green: #2CFF00;
+  --color-gd-blue: #00D2FF;
+  --color-gd-pink: #FF00D5;
+  --color-gd-orange: #FF9D00;
+  --color-gd-purple: #8B00FF;
+  --color-gemini-bg: #131314;
+  --color-gemini-surface: #1e1f20;
+  --color-gemini-border: #3c4043;
+}
+
+@layer base {
+  body {
+    @apply bg-gemini-bg text-gray-100 selection:bg-gd-green/30 selection:text-white min-h-screen overflow-x-hidden;
+  }
+}
+
+@layer components {
+  .gd-button {
+    @apply px-6 py-3 rounded-lg font-bold uppercase tracking-wider transition-all duration-200 border-b-4 active:border-b-0 active:translate-y-1 active:mt-1;
+  }
+  
+  .gd-card {
+    @apply bg-[#151619] border-2 border-gd-green/30 rounded-xl overflow-hidden shadow-[0_0_20px_rgba(44,255,0,0.1)];
+  }
+
+  .neon-glow {
+    text-shadow: 0 0 10px currentColor;
+  }
+
+  .floating-icon {
+    animation: floating 3s ease-in-out infinite;
+  }
+}
+
+@keyframes floating {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(5deg); }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #000;
+}
+::-webkit-scrollbar-thumb {
+  background: #2CFF00;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #24CC00;
+}
+

@@ -1,0 +1,37 @@
+{
+  "entities": {
+    "Chat": {
+      "title": "Chat",
+      "description": "Represents a chat session.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the chat." },
+        "ownerId": { "type": "string", "description": "The ID of the user who owns the chat." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A single message inside a chat.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/chats/{chatId}": {
+      "schema": "Chat",
+      "description": "Stores user chat sessions."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Stores messages within a specific chat session."
+    }
+  }
+}

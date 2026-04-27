@@ -1,0 +1,88 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Chat Rules ---
+    function isValidChat(data) {
+      return data.keys().hasAll(['title', 'ownerId', 'createdAt', 'updatedAt']) 
+          && data.title is string && data.title.size() <= 200
+          && data.ownerId is string && data.ownerId == request.auth.uid
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+    }
+
+    // --- Message Rules ---
+    function isValidMessage(data) {
+      return data.keys().hasAll(['role', 'text', 'createdAt'])
+          && data.role is string && (data.role == "user" || data.role == "model")
+          && data.text is string && data.text.size() <= 500000 
+          && data.createdAt is timestamp;
+    }
+
+    match /chats/{chatId} {
+      // 1. Auth check, 2. Relational check
+      allow read: if isSignedIn() && isValidId(chatId) && existing().ownerId == request.auth.uid;
+      // List explicitly checks resource.data
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      // Strict keys on create
+      allow create: if isSignedIn() && isValidId(chatId) && isValidChat(incoming()) 
+                     && incoming().keys().size() == 4
+                     && incoming().createdAt == request.time
+                     && incoming().updatedAt == request.time;
+
+      // Restrict fields on update
+      allow update: if isSignedIn() && isValidId(chatId) 
+                     && existing().ownerId == request.auth.uid 
+                     && isValidChat(incoming())
+                     && incoming().ownerId == existing().ownerId
+                     && incoming().createdAt == existing().createdAt
+                     && incoming().updatedAt == request.time
+                     && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']);
+                     
+      allow delete: if isSignedIn() && isValidId(chatId) && existing().ownerId == request.auth.uid;
+
+      match /messages/{messageId} {
+        // Must ensure parent chat exists and user owns it.  
+        function userOwnsParentChat() {
+           return get(/databases/$(database)/documents/chats/$(chatId)).data.ownerId == request.auth.uid;
+        }
+
+        allow read, list: if isSignedIn() && isValidId(chatId) && isValidId(messageId) && userOwnsParentChat();
+        
+        allow create: if isSignedIn() && isValidId(chatId) && isValidId(messageId)
+                       && userOwnsParentChat()
+                       && isValidMessage(incoming())
+                       // Depending on if fileData is present (optional)
+                       && (incoming().keys().size() == 3 || (incoming().keys().size() == 4 && 'fileData' in incoming() && incoming().fileData is map && incoming().fileData.keys().hasAll(['mimeType', 'data'])))
+                       && incoming().createdAt == request.time;
+                       
+        // Messages are immutable in log format, no updates
+        allow update: if false; 
+        allow delete: if isSignedIn() && isValidId(chatId) && isValidId(messageId) && userOwnsParentChat();
+      }
+    }
+  }
+}
